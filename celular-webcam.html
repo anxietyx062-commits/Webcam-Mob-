@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>CamLink</title>
+<style>
+:root{--bg:#000;--card:#101010;--line:#242424;--mut:#8a8a8a;--fg:#fff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+.screen{display:none;position:fixed;inset:0}
+.screen.on{display:flex}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;cursor:pointer}
+button:active{transform:scale(.97)}
+button.on{background:#fff;color:#000;border-color:#fff}
+button:disabled{opacity:.35}
+/* home */
+#home{flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px}
+.logo{font-size:13px;letter-spacing:.35em;color:var(--mut);text-transform:uppercase;margin-bottom:6px}
+h1{font-weight:600;font-size:30px;margin:0 0 22px;letter-spacing:-.02em;text-align:center}
+.big{width:100%;max-width:360px;padding:22px;text-align:left;border-radius:20px}
+.big b{display:block;font-size:18px;margin-bottom:4px}
+.big span{color:var(--mut);font-size:13px}
+.foot{position:absolute;bottom:18px;color:#555;font-size:12px;text-align:center;padding:0 20px}
+/* send */
+#send{background:#000}
+video{background:#000}
+#pv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#cv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none}
+.top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 12px) 14px 30px;display:flex;justify-content:space-between;align-items:flex-start;background:linear-gradient(#000a,#0000);gap:10px}
+.pill{background:#000b;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13px;backdrop-filter:blur(8px)}
+.codebox{background:#000b;border:1px solid var(--line);border-radius:16px;padding:8px 16px;backdrop-filter:blur(8px)}
+.codebox small{display:block;color:var(--mut);font-size:10px;letter-spacing:.2em;text-transform:uppercase}
+.codebox div{font-size:28px;font-weight:600;letter-spacing:.18em;font-variant-numeric:tabular-nums}
+.bottom{position:absolute;bottom:0;left:0;right:0;padding:40px 12px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(#0000,#000c);display:flex;flex-direction:column;gap:10px;align-items:center}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.lens button{width:46px;height:46px;padding:0;border-radius:50%;font-size:13px;background:#000a}
+.lens button.on{background:#fff}
+.chip{padding:9px 13px;font-size:13px;border-radius:999px;background:#000a}
+.sheet{display:none;width:100%;max-width:420px;background:#0d0d0df0;border:1px solid var(--line);border-radius:18px;padding:14px;flex-direction:column;gap:12px;backdrop-filter:blur(10px)}
+.sheet.open{display:flex}
+.sheet label{font-size:12px;color:var(--mut);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sheet input[type=range]{flex:1;accent-color:#fff}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:9px;font-size:13px;border-radius:10px}
+/* recv */
+#recv{background:#000;align-items:center;justify-content:center}
+#rv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#join{position:relative;z-index:2;display:flex;flex-direction:column;gap:14px;align-items:center;width:100%;max-width:360px;padding:24px}
+#join input{width:100%;text-align:center;font-size:34px;letter-spacing:.3em;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:18px;color:#fff;outline:none;font-variant-numeric:tabular-nums}
+#join input:focus{border-color:#fff}
+#join button.go{width:100%;background:#fff;color:#000;font-weight:600;padding:16px;border-radius:18px}
+#rbar{position:absolute;left:0;right:0;bottom:0;padding:30px 14px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(#0000,#000c);display:none;justify-content:center;gap:8px;flex-wrap:wrap;transition:opacity .3s}
+#rstats{position:absolute;top:12px;left:12px;display:none}
+body.clean #rbar,body.clean #rstats,body.clean .back{opacity:0;pointer-events:none}
+.back{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px;z-index:3;border-radius:999px;padding:8px 14px;font-size:13px;background:#000b}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#fff;color:#000;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:99;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+.hint{color:var(--mut);font-size:12px;text-align:center;line-height:1.5}
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- MENU -->
+<section id="home" class="screen on">
+  <div class="logo">CamLink</div>
+  <h1>Seu celular vira<br>uma webcam</h1>
+  <button class="big" id="bShare"><b>Compartilhar câmera</b><span>Use no celular. Gera um código de 6 dígitos.</span></button>
+  <button class="big" id="bImport"><b>Importar câmera</b><span>Use no PC. Digite o código para receber o vídeo.</span></button>
+  <div class="foot">Vídeo ao vivo via WebRTC · ambos os aparelhos precisam de internet</div>
+</section>
+
+<!-- COMPARTILHAR (CELULAR) -->
+<section id="send" class="screen">
+  <video id="pv" autoplay muted playsinline></video>
+  <canvas id="cv"></canvas>
+  <div class="top">
+    <div class="codebox"><small>Código</small><div id="code">······</div></div>
+    <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+      <div class="pill" id="stat">Iniciando…</div>
+      <div class="pill" id="info" style="font-size:11px;color:var(--mut)"></div>
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="sheet" id="sheet">
+      <div class="seg" id="segRes"><button data-v="720">720p</button><button data-v="1080">1080p</button><button data-v="4k">4K</button></div>
+      <div class="seg" id="segFps"><button data-v="30">30 fps</button><button data-v="60">60 fps</button></div>
+      <label>Exposição <input type="range" id="exp" min="-2" max="2" step="0.1" value="0"></label>
+      <label>Desfoque (bokeh) <input type="range" id="blur" min="4" max="28" step="1" value="14"></label>
+      <div class="hint" id="capHint"></div>
+    </div>
+    <div class="row lens" id="lens">
+      <button data-x="0.6">0.6x</button><button data-x="1" class="on">1x</button><button data-x="2">2x</button>
+    </div>
+    <div class="row">
+      <button class="chip" id="bFlip">Virar</button>
+      <button class="chip" id="bBokeh">Bokeh</button>
+      <button class="chip" id="bTorch">Lanterna</button>
+      <button class="chip" id="bMic">Mic</button>
+      <button class="chip" id="bSet">Ajustes</button>
+      <button class="chip" id="bStop">Sair</button>
+    </div>
+  </div>
+</section>
+
+<!-- IMPORTAR (PC) -->
+<section id="recv" class="screen">
+  <video id="rv" autoplay playsinline></video>
+  <button class="back" id="bBack">Menu</button>
+  <div id="join">
+    <div class="logo">Importar câmera</div>
+    <input id="codeIn" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off">
+    <button class="go" id="bGo">Conectar</button>
+    <div class="hint" id="rmsg">Abra “Compartilhar câmera” no celular e digite o código mostrado lá.</div>
+    <div class="hint" style="color:#555">OBS: adicione uma fonte “Navegador” com a URL<br>desta página + <b>?code=123456&amp;clean=1</b><br>ou capture a janela no modo limpo.</div>
+  </div>
+  <div class="pill" id="rstats"></div>
+  <div id="rbar">
+    <button class="chip" id="bFull">Tela cheia</button>
+    <button class="chip" id="bClean">Modo limpo</button>
+    <button class="chip" id="bMute">Som</button>
+    <button class="chip" id="bDisc">Desconectar</button>
+  </div>
+</section>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const show=id=>document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id===id));
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3000)};
+const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]};
+const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+
+/* ================= COMPARTILHAR ================= */
+const RES={'720':[1280,720,6e6],'1080':[1920,1080,15e6],'4k':[3840,2160,25e6]};
+const S={facing:'environment',deviceId:null,ultraId:null,res:'1080',fps:60,mic:false,stream:null,peer:null,calls:[],
+  bokeh:false,bokehOn:false,native:false,caps:{},lens:1,torch:false,blur:14,wake:null};
+const cv=$('#cv'),cx=cv.getContext('2d');let seg=null,cvTrack=null;
+
+async function startCam(){
+  stopCam();
+  const [w,h]=RES[S.res];
+  const v={width:{ideal:w},height:{ideal:h},frameRate:{ideal:S.fps}};
+  if(S.deviceId)v.deviceId={exact:S.deviceId};else v.facingMode={ideal:S.facing};
+  try{
+    S.stream=await navigator.mediaDevices.getUserMedia({video:v,audio:S.mic?{echoCancellation:true,noiseSuppression:true}:false});
+  }catch(e){toast('Câmera: '+(e.message||e.name));throw e}
+  const t=S.stream.getVideoTracks()[0];
+  t.contentHint='motion';
+  // Exposição/foco contínuos: evita o aparelho baixar o fps para compensar luz
+  try{await t.applyConstraints({advanced:[{exposureMode:'continuous'},{focusMode:'continuous'},{whiteBalanceMode:'continuous'}]})}catch{}
+  S.caps=t.getCapabilities?t.getCapabilities():{};
+  S.native=false;S.torch=false;S.lens=1;
+  const pv=$('#pv');pv.srcObject=S.stream;
+  pv.style.transform=(S.facing==='user'&&!S.deviceId)?'scaleX(-1)':'none';
+  await findUltra();
+  setupExposure();
+  if(S.bokeh)await setBokeh(true,true);
+  pushTracks();updateUI();
+}
+function stopCam(){S.stream&&S.stream.getTracks().forEach(t=>t.stop());S.stream=null}
+
+async function findUltra(){
+  S.ultraId=null;
+  try{
+    const d=(await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='videoinput');
+    const u=d.find(x=>/(ultra|0[.,]5|wide)/i.test(x.label)&&!/tele/i.test(x.label)&&/(back|traseira|rear|environment)/i.test(x.label));
+    if(u&&S.facing==='environment')S.ultraId=u.id||u.deviceId;
+    if(u)S.ultraId=u.deviceId;
+  }catch{}
+}
+function setupExposure(){
+  const c=S.caps.exposureCompensation,e=$('#exp');
+  if(c){e.min=c.min;e.max=c.max;e.step=c.step||0.1;e.value=0;e.disabled=false}else e.disabled=true;
+}
+async function applyZoom(z){
+  const t=S.stream.getVideoTracks()[0];
+  try{await t.applyConstraints({advanced:[{zoom:z}]})}catch(e){toast('Zoom indisponível')}
+}
+async function setLens(x){
+  const z=S.caps.zoom;
+  if(x<1){
+    if(z&&z.min<=x+0.05)await applyZoom(Math.max(x,z.min));
+    else if(S.ultraId&&S.deviceId!==S.ultraId){S.deviceId=S.ultraId;await startCam()}
+    else return toast('Este celular não tem 0.6x acessível pelo navegador');
+  }else{
+    if(S.ultraId&&S.deviceId===S.ultraId){S.deviceId=null;S.facing='environment';await startCam()}
+    if(S.caps.zoom)await applyZoom(Math.min(Math.max(x,S.caps.zoom.min),S.caps.zoom.max));
+    else if(x>1)return toast('Zoom não suportado neste navegador');
+  }
+  S.lens=x;updateUI();
+}
+
+/* Bokeh: nativo se o aparelho oferecer, senão segmentação por IA (MediaPipe) */
+async function setBokeh(on,keep){
+  S.bokeh=on;const t=S.stream&&S.stream.getVideoTracks()[0];
+  if(t&&S.caps.backgroundBlur&&S.caps.backgroundBlur.includes(true)){
+    try{await t.applyConstraints({advanced:[{backgroundBlur:on}]});S.native=on;updateUI();return}catch{}
+  }
+  if(on){
+    try{toast('Carregando bokeh…');await loadSeg()}catch{S.bokeh=false;updateUI();return toast('Falha ao carregar o bokeh')}
+    S.bokehOn=true;
+    const vs=t.getSettings();const sc=Math.min(1,1280/(vs.width||1280));
+    cv.width=Math.round((vs.width||1280)*sc);cv.height=Math.round((vs.height||720)*sc);
+    cv.style.display='block';cv.style.transform=$('#pv').style.transform;
+    cvTrack=cv.captureStream(30).getVideoTracks()[0];cvTrack.contentHint='motion';
+    pump();
+  }else{S.bokehOn=false;cv.style.display='none';cvTrack=null}
+  if(!keep){pushTracks()}
+  updateUI();
+}
+async function loadSeg(){
+  if(seg)return;
+  await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js');
+  const s=new SelfieSegmentation({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/'+f});
+  s.setOptions({modelSelection:1});s.onResults(drawBokeh);await s.initialize();seg=s;
+}
+function drawBokeh(r){
+  cx.save();cx.clearRect(0,0,cv.width,cv.height);
+  cx.drawImage(r.segmentationMask,0,0,cv.width,cv.height);
+  cx.globalCompositeOperation='source-in';cx.drawImage(r.image,0,0,cv.width,cv.height);
+  cx.globalCompositeOperation='destination-over';cx.filter='blur('+S.blur+'px)';cx.drawImage(r.image,0,0,cv.width,cv.height);
+  cx.restore();
+}
+async function pump(){
+  if(!S.bokehOn)return;
+  const v=$('#pv');
+  try{if(v.readyState>=2)await seg.send({image:v})}catch{}
+  v.requestVideoFrameCallback?v.requestVideoFrameCallback(pump):requestAnimationFrame(pump);
+}
+
+/* Faixas enviadas */
+function outTracks(){
+  const out=[];
+  if(S.bokehOn&&cvTrack)out.push(cvTrack);else if(S.stream)out.push(...S.stream.getVideoTracks());
+  if(S.stream)out.push(...S.stream.getAudioTracks());
+  return out;
+}
+function pushTracks(){
+  const tr=outTracks();
+  S.calls.forEach(c=>{
+    const pc=c.peerConnection;if(!pc)return;
+    tr.forEach(t=>{const s=pc.getSenders().find(x=>x.track&&x.track.kind===t.kind)||pc.getTransceivers().map(x=>x.sender).find(x=>!x.track&&x);if(s&&s.track!==t)s.replaceTrack(t).catch(()=>{})});
+  });
+  setTimeout(tuneAll,600);
+}
+async function tuneAll(){
+  const [,,br]=RES[S.res];const bitrate=S.fps>=60?br:br*.7;
+  for(const c of S.calls){
+    const pc=c.peerConnection;if(!pc)continue;
+    for(const s of pc.getSenders()){
+      if(!s.track||s.track.kind!=='video')continue;
+      try{
+        const p=s.getParameters();if(!p.encodings||!p.encodings.length)p.encodings=[{}];
+        p.encodings[0].maxBitrate=bitrate;p.encodings[0].maxFramerate=S.fps;p.encodings[0].priority='high';p.encodings[0].networkPriority='high';
+        p.degradationPreference='maintain-framerate';
+        await s.setParameters(p);
+      }catch{}
+    }
+  }
+}
+
+/* Conexão (código) */
+function openPeer(){
+  const code=String(Math.floor(100000+Math.random()*900000));
+  const p=new Peer('pcam-'+code,{config:ICE});
+  p.on('open',()=>{S.peer=p;$('#code').textContent=code.replace(/(\d{3})(\d{3})/,'$1 $2');status()});
+  p.on('error',e=>{if(e.type==='unavailable-id'){p.destroy();openPeer()}else{$('#stat').textContent='Erro de rede';toast('Rede: '+e.type)}});
+  p.on('disconnected',()=>{try{p.reconnect()}catch{}});
+  p.on('connection',conn=>conn.on('open',()=>{
+    const call=p.call(conn.peer,new MediaStream(outTracks()));
+    S.calls.push(call);
+    const drop=()=>{S.calls=S.calls.filter(c=>c!==call);status()};
+    call.on('close',drop);call.on('error',drop);
+    conn.on('close',drop);
+    setTimeout(tuneAll,800);status();
+  }));
+}
+function status(){
+  const n=S.calls.length;
+  $('#stat').textContent=n?'● Transmitindo':(S.peer?'Aguardando PC…':'Conectando…');
+  $('#stat').style.color=n?'#fff':'';
+}
+function updateUI(){
+  const z=S.caps.zoom;
+  document.querySelectorAll('#lens button').forEach(b=>{
+    const x=+b.dataset.x;b.classList.toggle('on',x===S.lens);
+    if(x<1)b.style.display=((z&&z.min<=0.65)||S.ultraId)?'':'none';
+    if(x>1)b.style.display=(z&&z.max>=2)?'':'none';
+  });
+  $('#bBokeh').classList.toggle('on',S.bokeh);
+  $('#bTorch').classList.toggle('on',S.torch);$('#bTorch').style.display=S.caps.torch?'':'none';
+  $('#bMic').classList.toggle('on',S.mic);
+  document.querySelectorAll('#segRes button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.res));
+  document.querySelectorAll('#segFps button').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.fps));
+  const t=S.stream&&S.stream.getVideoTracks()[0];
+  if(t){const s=t.getSettings();$('#info').textContent=`${s.width}×${s.height} · ${Math.round(s.frameRate||0)} fps`+(S.bokehOn?' · bokeh IA':'')}
+}
+
+$('#bShare').onclick=async()=>{
+  show('send');
+  try{await startCam()}catch{show('home');return}
+  openPeer();
+  try{S.wake=await navigator.wakeLock.request('screen')}catch{}
+};
+$('#bStop').onclick=()=>{
+  S.calls.forEach(c=>c.close());S.calls=[];S.peer&&S.peer.destroy();S.peer=null;
+  S.bokehOn=false;cv.style.display='none';stopCam();S.wake&&S.wake.release().catch(()=>{});show('home');
+};
+$('#lens').onclick=e=>{const b=e.target.closest('button');if(b)setLens(+b.dataset.x)};
+$('#bFlip').onclick=async()=>{S.facing=S.facing==='user'?'environment':'user';S.deviceId=null;S.lens=1;try{await startCam()}catch{}};
+$('#bBokeh').onclick=()=>setBokeh(!S.bokeh);
+$('#bTorch').onclick=async()=>{
+  S.torch=!S.torch;
+  try{await S.stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:S.torch}]})}catch{S.torch=false;toast('Lanterna indisponível')}
+  updateUI();
+};
+$('#bMic').onclick=async()=>{S.mic=!S.mic;try{await startCam()}catch{S.mic=false}};
+$('#bSet').onclick=()=>{
+  $('#sheet').classList.toggle('open');
+  $('#capHint').textContent=S.caps.zoom?'':'Este navegador não expõe zoom/lentes. No Android use o Chrome.';
+};
+$('#segRes').onclick=async e=>{const b=e.target.closest('button');if(!b)return;S.res=b.dataset.v;try{await startCam()}catch{}};
+$('#segFps').onclick=async e=>{const b=e.target.closest('button');if(!b)return;S.fps=+b.dataset.v;try{await startCam()}catch{}};
+$('#exp').oninput=e=>{const t=S.stream&&S.stream.getVideoTracks()[0];t&&t.applyConstraints({advanced:[{exposureCompensation:+e.target.value}]}).catch(()=>{})};
+$('#blur').oninput=e=>S.blur=+e.target.value;
+document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'&&$('#send').classList.contains('on')){try{S.wake=await navigator.wakeLock.request('screen')}catch{}}});
+
+/* ================= IMPORTAR (PC) ================= */
+const R={peer:null,conn:null,call:null,timer:null,stats:null,last:null};
+const rv=$('#rv');
+$('#bImport').onclick=()=>{show('recv');$('#join').style.display='flex';$('#codeIn').focus()};
+$('#codeIn').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);
+$('#codeIn').onkeydown=e=>{if(e.key==='Enter')$('#bGo').click()};
+$('#bGo').onclick=()=>connect($('#codeIn').value);
+function connect(code){
+  if(code.length!==6)return rmsg('Digite os 6 dígitos do código.');
+  disc(true);rmsg('Conectando…');
+  const p=new Peer({config:ICE});R.peer=p;
+  p.on('open',()=>{
+    R.conn=p.connect('pcam-'+code,{reliable:true});
+    R.timer=setTimeout(()=>rmsg('Sem resposta. Confira o código e se o celular está em “Compartilhar câmera”.'),12000);
+  });
+  p.on('call',call=>{
+    R.call=call;call.answer();
+    call.on('stream',s=>{
+      clearTimeout(R.timer);rv.srcObject=s;
+      rv.muted=false;rv.play().catch(()=>{rv.muted=true;rv.play().catch(()=>{})});
+      $('#join').style.display='none';$('#rbar').style.display='flex';$('#rstats').style.display='block';
+      $('#bMute').classList.toggle('on',rv.muted);startStats(call);
+    });
+    call.on('close',()=>{rmsg('Conexão encerrada.');disc();$('#join').style.display='flex'});
+  });
+  p.on('error',e=>rmsg(e.type==='peer-unavailable'?'Código não encontrado.':'Erro: '+e.type));
+}
+function rmsg(m){$('#rmsg').textContent=m}
+function disc(soft){
+  clearTimeout(R.timer);clearInterval(R.stats);
+  try{R.call&&R.call.close()}catch{}try{R.peer&&R.peer.destroy()}catch{}
+  R.peer=R.call=R.conn=null;rv.srcObject=null;$('#rbar').style.display='none';$('#rstats').style.display='none';
+  if(!soft)$('#join').style.display='flex';
+}
+function startStats(call){
+  clearInterval(R.stats);R.last=null;
+  R.stats=setInterval(async()=>{
+    try{
+      const rep=await call.peerConnection.getStats();
+      rep.forEach(r=>{
+        if(r.type==='inbound-rtp'&&r.kind==='video'){
+          let br='';
+          if(R.last){br=' · '+(((r.bytesReceived-R.last.b)*8)/((r.timestamp-R.last.t)/1000)/1e6).toFixed(1)+' Mbps'}
+          R.last={b:r.bytesReceived,t:r.timestamp};
+          $('#rstats').textContent=`${r.frameWidth||'?'}×${r.frameHeight||'?'} · ${Math.round(r.framesPerSecond||0)} fps${br}`;
+        }
+      });
+    }catch{}
+  },1000);
+}
+$('#bFull').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{});
+$('#bClean').onclick=()=>document.body.classList.add('clean');
+rv.onclick=()=>document.body.classList.remove('clean');
+$('#bMute').onclick=()=>{rv.muted=!rv.muted;$('#bMute').classList.toggle('on',rv.muted);$('#bMute').textContent=rv.muted?'Sem som':'Som'};
+$('#bDisc').onclick=()=>{disc();rmsg('Desconectado.')};
+$('#bBack').onclick=()=>{disc();document.body.classList.remove('clean');show('home')};
+
+/* URL automática (OBS Browser Source): ?code=123456&clean=1 */
+const q=new URLSearchParams(location.search);
+if(q.get('code')){show('recv');if(q.get('clean'))document.body.classList.add('clean');$('#codeIn').value=q.get('code');connect(q.get('code'))}
+</script>
+</body>
+</html>
